@@ -1,0 +1,5 @@
+# Plan
+
+The existing shared module wraps the official GitLab Runner Helm chart and permits chart_version overrides. Its default is 0.67.1. Retain that wrapper and its existing flat interface; change only the default and documentation, and add mocked Terraform plan coverage for the default and override. No provider constraint or module input changes are required.
+
+The new default causes a Helm upgrade for consumers adopting the new module version. Existing callers can pin 0.67.1 during migration. Check the chart's rendering with representative existing values and document that runtime registration and CI jobs require separate validation. Existing module layout and Terraform compatibility remain unchanged. No new upstream module or fallback is needed. Repository AGENTS.md and the shared terraform-module-developer guidance govern this change. Speckit command integration is unavailable in this environment; this spec, plan and task package records equivalent evidence for review, but the automated gate remains unverified.

@@ -1,5 +1,9 @@
 # SETUP gitlab-runner in k8s
 
+The default Helm chart is 0.94.2 (GitLab Runner 19.5.2). Upgrading this module without setting `chart_version` upgrades the runner chart. Review chart compatibility and authentication, drain jobs before rollout, and validate registration and CI jobs. Set `chart_version = "0.67.1"` to retain the previous default while planning the upgrade.
+
+GitLab recommends matching the Runner major and minor version to the GitLab server. Verify compatibility before upgrading, especially for self-managed GitLab instances on earlier versions. See the [GitLab Runner Helm chart upgrade guidance](https://docs.gitlab.com/runner/install/kubernetes/#upgrade-gitlab-runner-with-the-helm-chart).
+
 ## TODO
 In my case, service account was created with the name `gitlab-runner-gitlab-runner` and pipeline failed because was looking for a service account `gitlab-runner` and couldn't find.
 Also, docker certificate configs were not available to the runner by passing via variables so I added this part to the configmap.
@@ -169,7 +173,7 @@ No modules.
 | <a name="input_build_job_run_container_as_user"></a> [build\_job\_run\_container\_as\_user](#input\_build\_job\_run\_container\_as\_user) | SecurityContext: runAsUser for all running job pods | `string` | `null` | no |
 | <a name="input_build_job_secret_volumes"></a> [build\_job\_secret\_volumes](#input\_build\_job\_secret\_volumes) | Secret volume configuration instructs Kubernetes to use a secret that is defined in Kubernetes cluster and mount it inside of the containes as defined https://docs.gitlab.com/runner/executors/kubernetes.html#secret-volumes | <pre>object({<br/>    name       = string<br/>    mount_path = string<br/>    read_only  = string<br/>    items      = map(string)<br/>  })</pre> | <pre>{<br/>  "items": {},<br/>  "mount_path": null,<br/>  "name": null,<br/>  "read_only": null<br/>}</pre> | no |
 | <a name="input_cache"></a> [cache](#input\_cache) | Describes the properties of the cache. | <pre>object({<br/>    type               = string<br/>    path               = string<br/>    shared             = bool<br/>    size               = optional(string, "50Gi")<br/>    storage_class_name = optional(string, "efs-sc")<br/>  })</pre> | <pre>{<br/>  "path": "",<br/>  "shared": false,<br/>  "size": "50Gi",<br/>  "storage_class_name": "efs-sc",<br/>  "type": "local"<br/>}</pre> | no |
-| <a name="input_chart_version"></a> [chart\_version](#input\_chart\_version) | The version of the chart | `string` | `"0.67.1"` | no |
+| <a name="input_chart_version"></a> [chart\_version](#input\_chart\_version) | The version of the chart | `string` | `"0.94.2"` | no |
 | <a name="input_concurrent"></a> [concurrent](#input\_concurrent) | Configure the maximum number of concurrent jobs | `number` | `10` | no |
 | <a name="input_create_namespace"></a> [create\_namespace](#input\_create\_namespace) | (Optional) Create the namespace if it does not yet exist. Defaults to false. | `bool` | `true` | no |
 | <a name="input_create_service_account"></a> [create\_service\_account](#input\_create\_service\_account) | If true, the service account, it's role and rolebinding will be created, else, the service account is assumed to already be created | `bool` | `true` | no |

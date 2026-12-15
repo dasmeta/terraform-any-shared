@@ -242,57 +242,22 @@ class Engine:
         fixed = {e['payload']['finding_id'] for e in recent
                  if e['kind'] == 'resolved' and e['payload'].get('engagement_id') == engagement_id}
         name = clean(records[0]['engagement_name'])
-        header = (f'Critical findings — {name}\nEngagement ID: {engagement_id}\nBranch: main\n'
-                  f'Date: {local_date}\nOpen: {len(records)}\nNew in 24h: {len(new)}\n'
-                  f'Fixed in 24h: {len(fixed)}\n')
-        lines = []
-        for number, record in enumerate(records, 1):
-            age = max(0, (local_date - date.fromisoformat(record['date'])).days)
-            # Long scanner titles are wrapped into multiple lines, never silently omitted.
-            title = clean(record['title'])
-            pieces = [title[n:n + 1000] for n in range(0, len(title), 1000)] or ['']
-            lines.append(f'{number}. {pieces[0]} — {age} days\n')
-            lines.extend(f'   {piece}\n' for piece in pieces[1:])
-            lines.append(record['url'] + '\n')
-        parts, body = [], ''
-        # Reserve room for largest header and numbered-part suffix.
-        available = 3000 - len(header) - 80
-        if available < 1000:
-            raise SourceError('summary_header_budget')
-        for line in lines:
-            if len(body) + len(line) > available:
-                parts.append(body)
-                body = ''
-            body += line
-        if body:
-            parts.append(body)
+        # Keep the first digest alias stable across upgrades from multipart summaries.
+        alias = f'dd:{self.policy["namespace"]}:{self.generation}:digest:{engagement_id}:{local_date}:1'
+        origin = origin_url(self.policy.get('api_url') or self.source.api.origin)
+        summary = dict(
+            project=name, branch='main', engagement_id=engagement_id, report_date=local_date.isoformat(),
+            open_count=len(records), new_count=len(new), fixed_count=len(fixed),
+            url=f'{origin}/engagement/{engagement_id}',
+            findings=[dict(id=record['id'], title=clean(record['title']),
+                           age_days=max(0, (local_date - date.fromisoformat(record['date'])).days),
+                           url=f'{origin}/finding/{record["id"]}') for record in records[:5]])
+        title = f'Critical Findings Summary — {name} | {len(records)} Open | {len(new)} New | {len(fixed)} Fixed'
         events = []
-        for index, body in enumerate(parts, 1):
-            alias = f'dd:{self.policy["namespace"]}:{self.generation}:digest:{engagement_id}:{local_date}:{index}'
-            title = f'Critical summary — {name} — {local_date} ({index}/{len(parts)})'
-            text = header + f'Part: {index}/{len(parts)}\n\n' + body
-            for channel in self.channels:
-                payload = dict(alias=alias, title=title, text=text, engagement_id=engagement_id)
-                if channel in ('slack', 'opsgenie'):
-                    if index != 1:
-                        continue
-                    # Summary links are built from configured DefectDojo origin,
-                    # never from scanner titles or a finding's imported URL.
-                    origin = origin_url(self.policy.get('api_url') or self.source.api.origin)
-                    payload['summary'] = dict(
-                        project=name, branch='main', engagement_id=engagement_id,
-                        report_date=local_date.isoformat(), open_count=len(records),
-                        new_count=len(new), fixed_count=len(fixed),
-                        url=f'{origin}/engagement/{engagement_id}',
-                        findings=[dict(id=record['id'], title=clean(record['title']),
-                                       age_days=max(0, (local_date - date.fromisoformat(record['date'])).days),
-                                       url=f'{origin}/finding/{record["id"]}') for record in records[:5]])
-                    payload['text'] = (f'Critical Findings Summary — {name} | {len(records)} Open | '
-                                       f'{len(new)} New | {len(fixed)} Fixed')
-                    if channel == 'opsgenie':
-                        payload['title'] = payload['text']
-                        payload['text'] = opsgenie_summary(payload['summary'])
-                events.extend(self.events(alias, 'digest', alias, payload, channels=(channel,)))
+        for channel in self.channels:
+            text = opsgenie_summary(summary) if channel == 'opsgenie' else title
+            payload = dict(alias=alias, title=title, text=text, engagement_id=engagement_id, summary=summary)
+            events.extend(self.events(alias, 'digest', alias, payload, channels=(channel,)))
         return local_date, events
 
     def dispatch(self):

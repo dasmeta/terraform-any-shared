@@ -13,6 +13,7 @@ from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .slack import message as slack_message
+from .teams import message as teams_message
 
 MAX_RESPONSE_BYTES = 65536
 TIMEOUT = 20
@@ -176,7 +177,7 @@ class Sender:
             if channel == "slack":
                 return self._slack(event)
             if channel == "teams":
-                return self._teams(text)
+                return self._teams(event)
             if channel == "opsgenie":
                 return self._opsgenie(event, kind, payload)
             raise DeliveryError("invalid_channel")
@@ -195,16 +196,11 @@ class Sender:
             raise DeliveryError("provider_rejected")
         return {"status": "delivered"}
 
-    def _teams(self, text):
-        # RichTextBlock TextRun is literal text; TextBlock interprets Markdown.
-        card = {"type": "message", "attachments": [{
-            "contentType": "application/vnd.microsoft.card.adaptive", "contentUrl": None,
-            "content": {"$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
-                        "type": "AdaptiveCard", "version": "1.2",
-                        "body": [{"type": "RichTextBlock", "inlines": [{"type": "TextRun", "text": text}]}]},
-        }]}
-        if len(json.dumps(card, ensure_ascii=False).encode("utf-8")) > 27000:
-            raise DeliveryError("payload_too_large")
+    def _teams(self, event):
+        try:
+            card = teams_message(event)
+        except ValueError:
+            raise DeliveryError("payload_too_large") from None
         response = self._request("POST", _https(self.secrets.get("teams-url")), card)
         if not 200 <= response["status"] < 300:
             raise DeliveryError("provider_rejected")

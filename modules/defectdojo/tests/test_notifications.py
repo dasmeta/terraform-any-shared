@@ -422,7 +422,7 @@ class NotificationTests(unittest.TestCase):
         digests = [e for e in self.sender.calls if e['kind'] == 'digest']
         self.assertEqual(len(digests), 6)
         for event in digests:
-            if event['channel'] == 'slack':
+            if event['channel'] in ('slack', 'teams'):
                 self.assertEqual(len(event['payload']['summary']['findings']), 1)
                 continue
             self.assertIn('Finding', event['payload']['text'])
@@ -437,17 +437,7 @@ class NotificationTests(unittest.TestCase):
         self.digest()
         self.assertEqual(len([e for e in self.sender.calls if e['kind'] == 'digest']), 3)
 
-    def test_digest_chunking_keeps_every_finding(self):
-        self.api.findings = {i: finding(i, title=f'UNIQUE-{i}: ' + 'x' * 100) for i in range(1, 90)}
-        self.digest()
-        for channel in ('teams',):
-            texts = [e['payload']['text'] for e in self.sender.calls if e['channel'] == channel]
-            self.assertGreater(len(texts), 1)
-            self.assertTrue(all(len(s) <= 3000 for s in texts))
-            for i in range(1, 90):
-                self.assertEqual(sum(s.count(f'UNIQUE-{i}:') for s in texts), 1)
-
-    def test_large_digest_has_compact_snapshots_and_complete_teams_list(self):
+    def test_large_digest_gives_teams_and_slack_the_same_compact_snapshot(self):
         self.api.findings = {i: finding(i, title=f'UNIQUE-{i}: ' + 'x' * 100,
                                         date='2026-11-01' if i >= 210 else '2026-11-05')
                              for i in range(1, 221)}
@@ -468,13 +458,9 @@ class NotificationTests(unittest.TestCase):
                               url=f'https://dojo.example.com/finding/{i}') for i in range(210, 215)]})
         self.assertEqual(event['payload']['text'],
                          'Critical Findings Summary — Example | 219 Open | 220 New | 1 Fixed')
-        for channel in ('teams',):
-            texts = [e['payload']['text'] for e in self.sender.calls
-                     if e['channel'] == channel and e['kind'] == 'digest']
-            self.assertGreater(len(texts), 1)
-            self.assertTrue(all('New in 24h: 220' in text and 'Fixed in 24h: 1' in text for text in texts))
-            for i in range(2, 221):
-                self.assertEqual(sum(text.count(f'UNIQUE-{i}:') for text in texts), 1)
+        teams = [e for e in self.sender.calls if e['channel'] == 'teams' and e['kind'] == 'digest']
+        self.assertEqual(len(teams), 1)
+        self.assertEqual(teams[0]['payload'], event['payload'])
         queued = copy.deepcopy([e for e in self.store.events if e['kind'] == 'digest'])
         self.api.findings[221] = finding(221)
         self.api.engagements[1]['name'] = 'Renamed'
@@ -483,7 +469,7 @@ class NotificationTests(unittest.TestCase):
         self.assertEqual(self.sender.calls, [])
         self.assertEqual([e for e in self.store.events if e['kind'] == 'digest'], queued)
 
-    def test_digest_destination_combinations_keep_single_slack_and_frozen_manifest(self):
+    def test_digest_destination_combinations_keep_single_summary_and_frozen_manifest(self):
         for channels in (('slack',), ('teams',), ('opsgenie',), ('slack', 'teams'),
                          ('slack', 'opsgenie'), ('teams', 'opsgenie'), ('slack', 'teams', 'opsgenie')):
             with self.subTest(channels=channels):
@@ -493,10 +479,7 @@ class NotificationTests(unittest.TestCase):
                                      self.sender, self.policy, now=NOW, channels=channels)
                 self.digest()
                 self.assertEqual({e['channel'] for e in self.store.events}, set(channels))
-                if 'slack' in channels:
-                    self.assertEqual(sum(e['channel'] == 'slack' for e in self.store.events), 1)
-                if 'opsgenie' in channels:
-                    self.assertEqual(sum(e['channel'] == 'opsgenie' for e in self.store.events), 1)
+                self.assertEqual(len(self.store.events), len(channels))
                 frozen = copy.deepcopy(self.store.events)
                 self.engine.channels = ('slack', 'teams', 'opsgenie')
                 self.digest()

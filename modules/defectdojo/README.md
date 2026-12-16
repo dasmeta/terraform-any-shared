@@ -15,11 +15,13 @@ retains the existing 130-character limit. Tags, descriptions, Slack/Teams messag
 and MySQL event identities/history are unchanged. The setting applies when queued
 notifications are dispatched; previously delivered alerts are not renamed or replayed.
 
-Daily Opsgenie summaries use one P5 alert per nonempty Engagement/date, with
-open/new/fixed counts, up to five oldest findings and a link to the full list.
-Slack retains its existing card and Teams its complete numbered lists. Existing
-daily snapshots and queued multipart summaries are preserved; the compact format
-is used for newly created snapshots after the worker release is updated.
+Slack and Teams send one daily card per nonempty engagement with
+open, new, and fixed counts, up to five oldest findings, and a **View All
+Findings** action. Teams finding cards include the finding status, metadata,
+and a **View Finding** action. Opsgenie uses one P5 alert for the daily summary.
+Existing daily snapshots stay frozen and previously queued Teams summary parts
+are delivered in their original text format. New snapshots use the compact
+card after the worker release is updated.
 
 ## Database lifecycle and recovery
 

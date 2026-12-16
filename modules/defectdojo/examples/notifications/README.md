@@ -110,18 +110,18 @@ insufficient. By operator decision, producer coordination is deferred to a separ
 ticket. It is not fixed by this module change, and importer scripts remain
 unchanged.
 
-Daily Slack delivery uses one summary card per nonempty Engagement: global
-open/new/fixed counts, the five oldest findings and a **View All Findings**
-button. See [slack-summary.example.json](slack-summary.example.json). Opsgenie
-also receives one compact P5 summary alert per nonempty Engagement/date, with the
-same total counts and oldest-five selection plus a View All Findings link. It
-has no numbered continuation alerts; Teams retains the complete numbered lists.
-New counts describe observations
-in the last 24 hours, so the first backlog can count as new despite older
-discovery dates. An existing daily snapshot stays frozen across layout upgrades;
-the new format appears with the next daily snapshot. Existing multipart queue
-rows are not rewritten or removed by the upgrade. Unusually large text can
-reduce the sample below five, with the displayed count stated explicitly.
+Teams Workflows receives Adaptive Cards for individual findings with the same
+fields as Slack, plus a **View Finding** action. Slack and Teams send one daily
+summary card per nonempty engagement with open, new, and fixed counts, up to
+five oldest findings, and a **View All Findings** action. See
+[the Slack summary example](slack-summary.example.json). Opsgenie sends one
+compact P5 summary alert with the same counts and sample.
+
+New counts describe observations during the last 24 hours, so the first backlog
+can count as new despite older discovery dates. An existing daily snapshot
+stays frozen across layout updates. Previously queued Teams summary parts are
+delivered in their original text format. Unusually large text can reduce the
+sample below five. The card reports how many findings it shows.
 
 Removing a destination preserves its pending deliveries without sending them;
 they resume if reenabled. Adding a destination does not backfill unchanged

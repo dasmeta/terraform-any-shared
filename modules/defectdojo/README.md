@@ -5,7 +5,18 @@ Use this module when you need a shared security-testing installation with a
 small input surface and override-friendly chart configuration.
 
 See the [notification example](examples/notifications) for configuration and
-delivery behavior, including the known reimport-completion limitation.
+delivery behavior, including the known reimport-completion limitation. The
+notification worker uses a 60-second socket timeout for import history lists
+and 20 seconds for other DefectDojo API reads.
+
+The [retention example](examples/retention) shows how to configure Test cleanup.
+Retention skips detail requests for Tests that the list already identifies as
+ineligible. If the list lacks required metadata, the worker fetches the Test.
+Deletion still requires two matching checks of Test details, import history
+and findings. The worker checks the total count only for Tests without active
+findings. Retention uses a 60-second socket timeout for GET requests
+to `/api/v2/findings/` and `/api/v2/test_imports/`. All other retention requests,
+including DELETE, use 30 seconds.
 
 Set `notifications.opsgenie_title_prefix` to a client or service label such as
 `"Example Security:"` to prefix Opsgenie finding and daily summary titles only.
@@ -22,6 +33,22 @@ and a **View Finding** action. Opsgenie uses one P5 alert for the daily summary.
 Existing daily snapshots stay frozen and previously queued Teams summary parts
 are delivered in their original text format. New snapshots use the compact
 card after the worker release is updated.
+
+## Internal ingress for scheduled API calls
+
+By default the CronJobs use normal DNS. If pods cannot reliably reach the public
+ingress, pass its internal Service IP as `cronjob_api_ip` on the module call.
+For example, when the caller already reads the ingress Service, use
+`cronjob_api_ip = data.kubernetes_service_v1.ingress.spec[0].cluster_ip`.
+
+Poll, digest and retention pods get a Kubernetes `hostAliases` entry for their
+own configured HTTPS API hostname. The ingress must serve that hostname and port
+with a trusted certificate. Keep the public API URLs in both policies. This
+preserves TLS verification, notification links and the identity of stored
+notification events. Bootstrap and database initialization pods use normal DNS.
+
+Reapply after a Service IP change. Omit the input or set it to `null` and apply
+to restore normal DNS. These changes affect only Jobs created after the update.
 
 ## Database lifecycle and recovery
 
@@ -344,6 +371,7 @@ No modules.
 | <a name="input_atomic"></a> [atomic](#input\_atomic) | If set, the installation process will be rolled back on failure. | `bool` | `false` | no |
 | <a name="input_chart_version"></a> [chart\_version](#input\_chart\_version) | The DefectDojo Helm chart version to use. | `string` | `"1.9.64"` | no |
 | <a name="input_create_namespace"></a> [create\_namespace](#input\_create\_namespace) | Create the namespace if it does not exist. | `bool` | `true` | no |
+| <a name="input_cronjob_api_ip"></a> [cronjob\_api\_ip](#input\_cronjob\_api\_ip) | Optional ingress IP for the HTTPS API hostname in poll, digest and retention pods. Defaults to normal DNS resolution. | `string` | `null` | no |
 | <a name="input_custom_configs"></a> [custom\_configs](#input\_custom\_configs) | Additional or override values for the Helm chart. Merged on top of default\_configs. See https://artifacthub.io/packages/helm/defectdojo/defectdojo?modal=values | `any` | `{}` | no |
 | <a name="input_default_configs"></a> [default\_configs](#input\_default\_configs) | Default values to pass to the Helm chart. Override specific fields via custom\_configs. | `any` | <pre>{<br/>  "createPostgresqlSecret": true,<br/>  "createSecret": true,<br/>  "createValkeySecret": true<br/>}</pre> | no |
 | <a name="input_name"></a> [name](#input\_name) | The name of the Helm release. | `string` | `"defectdojo"` | no |

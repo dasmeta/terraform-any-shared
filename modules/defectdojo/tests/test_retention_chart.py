@@ -62,6 +62,15 @@ class ChartTests(unittest.TestCase):
         self.assertLessEqual(job["activeDeadlineSeconds"], 3600)
         self.assertGreater(job["ttlSecondsAfterFinished"], 0)
 
+    def test_cronjob_api_alias(self):
+        pod = self.render()["CronJob"]["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        self.assertNotIn("hostAliases", pod)
+        aliases = [{"ip": "10.0.0.10", "hostnames": ["defectdojo.example.com"]}]
+        docs = self.render(dict(self.values, apiHostAliases=aliases))
+        pod = docs["CronJob"]["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        self.assertEqual(pod["hostAliases"], aliases)
+        self.assertEqual(json.loads(docs["ConfigMap"]["data"]["policy.json"]), self.values["policy"])
+
     def test_worker_has_no_cluster_token_or_writeable_root(self):
         pod = self.render()["CronJob"]["spec"]["jobTemplate"]["spec"]["template"]["spec"]
         self.assertFalse(pod["automountServiceAccountToken"])

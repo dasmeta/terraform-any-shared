@@ -50,6 +50,17 @@ variable "custom_configs" {
   default     = {}
 }
 
+variable "cronjob_api_ip" {
+  description = "Optional ingress IP for the HTTPS API hostname in poll, digest and retention pods. Defaults to normal DNS resolution."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.cronjob_api_ip == null || can(cidrhost("${var.cronjob_api_ip}/32", 0))
+    error_message = "cronjob_api_ip must be a single IPv4 or IPv6 address."
+  }
+}
+
 variable "retention" {
   type = object({
     enabled   = optional(bool, false)

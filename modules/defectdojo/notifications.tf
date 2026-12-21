@@ -174,6 +174,7 @@ resource "helm_release" "notifications" {
     pollSchedule         = var.notifications.poll_schedule
     digestSchedule       = var.notifications.digest_schedule
     timeZone             = var.notifications.time_zone
+    apiHostAliases       = local.cronjob_api_aliases.notifications
     apiTokenSecret       = local.notifications_api_token_secret
     mysqlCredentialsSecret = {
       name        = local.notifications_mysql_credentials_secret.name
@@ -216,6 +217,10 @@ resource "helm_release" "notifications" {
   depends_on = [helm_release.this, helm_release.retention_bootstrap, helm_release.notifications_api_bootstrap, helm_release.notifications_mysql_bootstrap, helm_release.notifications_mysql]
 
   lifecycle {
+    precondition {
+      condition     = var.cronjob_api_ip == null || length(local.cronjob_api_aliases.notifications) > 0
+      error_message = "When cronjob_api_ip is set, notifications.api_url must use HTTPS and a DNS hostname."
+    }
     precondition {
       condition     = local.notifications_api_token_source != "retention" || local.notifications_api_origin == local.notifications_retention_api_origin
       error_message = "Automatic retention-token reuse requires matching notification and retention API origins. For intentional different origins or aliases, explicitly set notifications.api_token_secret.name/key to the appropriate existing Secret."

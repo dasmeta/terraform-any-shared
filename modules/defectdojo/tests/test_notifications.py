@@ -590,6 +590,23 @@ class APITests(unittest.TestCase):
         from notifier.source import API
         return API('https://dojo.example.com', 'token', **kwargs)
 
+    def test_only_import_history_collection_gets_longer_timeout(self):
+        from unittest.mock import MagicMock
+
+        opener = MagicMock()
+        response = opener.open.return_value.__enter__.return_value
+        response.status = 200
+        response.read.return_value = b'{}'
+        api = self.api(opener=opener)
+        for path, params, timeout in (
+                ('test_imports/', {'test': 10, 'o': '-created', 'limit': 1}, 60),
+                ('test_imports/100/', None, 20),
+                ('findings/', {'test': 10}, 20),
+                ('tests/10/', None, 20)):
+            with self.subTest(path=path):
+                self.assertEqual(api.get(path, params), {})
+                self.assertEqual(opener.open.call_args.kwargs['timeout'], timeout)
+
     def test_pagination_link_never_accepts_changed_host_path_or_scope(self):
         from notifier.source import SourceError
         api = self.api()

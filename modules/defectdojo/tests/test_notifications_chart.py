@@ -66,6 +66,23 @@ class NotificationChartTests(unittest.TestCase):
     def test_disabled_chart_renders_no_resources(self):
         self.assertEqual(self.render({}), [])
 
+    def test_cronjob_api_alias(self):
+        for doc in self.render():
+            if doc["kind"] == "CronJob":
+                self.assertNotIn("hostAliases", doc["spec"]["jobTemplate"]["spec"]["template"]["spec"])
+
+        aliases = [{"ip": "10.0.0.10", "hostnames": ["defectdojo.example.com"]}]
+        docs = self.render(dict(self.values, managedMysql=True, apiHostAliases=aliases))
+        jobs = [doc for doc in docs if doc["kind"] == "CronJob"]
+        self.assertEqual({job["metadata"]["labels"]["app.kubernetes.io/component"] for job in jobs},
+                         {"poll", "digest"})
+        for job in jobs:
+            self.assertEqual(job["spec"]["jobTemplate"]["spec"]["template"]["spec"]["hostAliases"], aliases)
+        init = next(doc for doc in docs if doc["kind"] == "Job")
+        self.assertNotIn("hostAliases", init["spec"]["template"]["spec"])
+        policy = next(doc["data"]["policy.json"] for doc in docs if "policy.json" in doc.get("data", {}))
+        self.assertEqual(json.loads(policy), self.values["policy"])
+
     def test_direct_channels_secret_has_exact_data_and_worker_references(self):
         credentials = {
             "slack-url": "https://hooks.example.com/slack?value=a,b={c}&signature=example\\token",

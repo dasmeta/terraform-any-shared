@@ -29,6 +29,10 @@ spec:
             checksum/worker: {{ .Files.Get "files/retention.py" | sha256sum | quote }}
             checksum/policy: {{ toJson .Values.policy | sha256sum | quote }}
         spec:
+          {{- with .Values.apiHostAliases }}
+          hostAliases:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           restartPolicy: Never
           automountServiceAccountToken: false
           securityContext:

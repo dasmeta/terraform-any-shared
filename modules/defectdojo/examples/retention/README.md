@@ -1,5 +1,10 @@
 # Opt-in Test retention
 
+To use an internal ingress for scheduled cleanup, set
+[`cronjob_api_ip`](../../README.md#internal-ingress-for-scheduled-api-calls)
+on the module. Keep the HTTPS origin in `retention.api_url`. The same IP
+applies to scheduled notifications. The token bootstrap Job uses normal DNS.
+
 Provide exact unique engagement names. This example enables automatic token
 bootstrap: after DefectDojo is ready, a hook Job uses the application's existing
 account credentials to populate `example-defectdojo-retention` in
@@ -30,8 +35,20 @@ existing `engagement_ids` selector is also supported; selectors cannot be mixed.
 
 Use only retired feature scopes. The worker preserves active findings,
 protected branches/environments, tags/releases, ambiguous/legacy titles, recent
-imports and recent Test modifications. API prechecks cannot atomically exclude
+imports and recent Test modifications. If the active findings query finds a
+match, the worker skips that Test immediately. The total finding count is checked
+only for Tests without active findings. API prechecks cannot atomically exclude
 a concurrent reimport. Suspend cleanup while rerunning expired branches.
+
+The worker reads the complete list before deleting any Test. It uses the title,
+scan type, completion percentage, branch and update time to skip ineligible
+Tests without a separate detail request. Missing metadata triggers a detail
+lookup. Each deletion still requires two matching checks against fresh API
+responses. The limits remain 2,000 requests and 30 minutes per run.
+
+The worker uses a 60-second socket timeout when listing findings or import
+history, even with `limit=1`. Other requests, including Test deletion, use
+30 seconds. The worker never retries a DELETE.
 
 Kubernetes >=1.27 is required. Disabling retention prevents future schedules but
 does not stop an already running Job; terminate it separately when immediate

@@ -36,10 +36,27 @@ card after the worker release is updated.
 
 ## Internal ingress for scheduled API calls
 
-By default the CronJobs use normal DNS. If pods cannot reliably reach the public
-ingress, pass its internal Service IP as `cronjob_api_ip` on the module call.
-For example, when the caller already reads the ingress Service, use
-`cronjob_api_ip = data.kubernetes_service_v1.ingress.spec[0].cluster_ip`.
+By default the CronJobs use normal DNS. To send API traffic through an
+internal ingress, set the Service on the module call. Use the name and
+namespace from your cluster, for example
+
+```hcl
+cronjob_ingress_service = {
+  name      = "ingress-controller"
+  namespace = "ingress"
+}
+```
+
+Run `terraform init` after upgrading. The module now requires the Kubernetes
+provider. For Service discovery, configure it in the calling root with the
+same cluster and context as Helm. Terraform needs permission to get that
+Service. It reads the ClusterIP only when a Service is selected and at least
+one scheduled worker is enabled. A headless Service or a missing TCP port
+for an enabled HTTPS origin (default 443) fails the plan.
+
+Existing callers may continue to supply an IP with `cronjob_api_ip` instead.
+Set at most one routing input. Explicit IP and normal DNS modes skip the
+Service lookup.
 
 Poll, digest and retention pods get a Kubernetes `hostAliases` entry for their
 own configured HTTPS API hostname. The ingress must serve that hostname and port
@@ -47,8 +64,9 @@ with a trusted certificate. Keep the public API URLs in both policies. This
 preserves TLS verification, notification links and the identity of stored
 notification events. Bootstrap and database initialization pods use normal DNS.
 
-Reapply after a Service IP change. Omit the input or set it to `null` and apply
-to restore normal DNS. These changes affect only Jobs created after the update.
+After a Service IP change, run Terraform plan and apply to refresh the pod
+templates. To restore normal DNS, omit both routing inputs and apply.
+These changes affect only Jobs created after the update.
 
 ## Database lifecycle and recovery
 
@@ -341,12 +359,14 @@ and independent retention/notification toggles with the Secret owner.
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | ~> 1.3 |
 | <a name="requirement_helm"></a> [helm](#requirement\_helm) | ~> 2.0 |
+| <a name="requirement_kubernetes"></a> [kubernetes](#requirement\_kubernetes) | >= 2.23.0 |
 
 ## Providers
 
 | Name | Version |
 |------|---------|
 | <a name="provider_helm"></a> [helm](#provider\_helm) | 2.17.0 |
+| <a name="provider_kubernetes"></a> [kubernetes](#provider\_kubernetes) | 2.38.0 |
 
 ## Modules
 
@@ -363,6 +383,7 @@ No modules.
 | [helm_release.retention](https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release) | resource |
 | [helm_release.retention_bootstrap](https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release) | resource |
 | [helm_release.this](https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release) | resource |
+| [kubernetes_service_v1.cronjob_ingress](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/data-sources/service_v1) | data source |
 
 ## Inputs
 
@@ -372,6 +393,7 @@ No modules.
 | <a name="input_chart_version"></a> [chart\_version](#input\_chart\_version) | The DefectDojo Helm chart version to use. | `string` | `"1.9.64"` | no |
 | <a name="input_create_namespace"></a> [create\_namespace](#input\_create\_namespace) | Create the namespace if it does not exist. | `bool` | `true` | no |
 | <a name="input_cronjob_api_ip"></a> [cronjob\_api\_ip](#input\_cronjob\_api\_ip) | Optional ingress IP for the HTTPS API hostname in poll, digest and retention pods. Defaults to normal DNS resolution. | `string` | `null` | no |
+| <a name="input_cronjob_ingress_service"></a> [cronjob\_ingress\_service](#input\_cronjob\_ingress\_service) | Optional ingress Service name and namespace. Scheduled workers use its ClusterIP for their HTTPS API hostnames. Omit for normal DNS or when setting cronjob\_api\_ip. | <pre>object({<br/>    name      = string<br/>    namespace = string<br/>  })</pre> | `null` | no |
 | <a name="input_custom_configs"></a> [custom\_configs](#input\_custom\_configs) | Additional or override values for the Helm chart. Merged on top of default\_configs. See https://artifacthub.io/packages/helm/defectdojo/defectdojo?modal=values | `any` | `{}` | no |
 | <a name="input_default_configs"></a> [default\_configs](#input\_default\_configs) | Default values to pass to the Helm chart. Override specific fields via custom\_configs. | `any` | <pre>{<br/>  "createPostgresqlSecret": true,<br/>  "createSecret": true,<br/>  "createValkeySecret": true<br/>}</pre> | no |
 | <a name="input_name"></a> [name](#input\_name) | The name of the Helm release. | `string` | `"defectdojo"` | no |

@@ -5,6 +5,9 @@ module "defectdojo" {
   namespace     = "example-security"
   chart_version = "1.9.64"
 
+  # Optional internal route for the configured HTTPS API hostname.
+  # cronjob_ingress_service = { name = "ingress-controller", namespace = "ingress" }
+
   retention = {
     enabled          = true
     days             = 30

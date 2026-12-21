@@ -218,8 +218,8 @@ resource "helm_release" "notifications" {
 
   lifecycle {
     precondition {
-      condition     = var.cronjob_api_ip == null || length(local.cronjob_api_aliases.notifications) > 0
-      error_message = "When cronjob_api_ip is set, notifications.api_url must use HTTPS and a DNS hostname."
+      condition     = local.cronjob_api_ip == null || length(local.cronjob_api_aliases.notifications) > 0
+      error_message = "When overriding CronJob routing, notifications.api_url must use HTTPS and a DNS hostname."
     }
     precondition {
       condition     = local.notifications_api_token_source != "retention" || local.notifications_api_origin == local.notifications_retention_api_origin

@@ -1,8 +1,8 @@
 # Opt-in Test retention
 
 To use an internal ingress for scheduled cleanup, set
-[`cronjob_api_ip`](../../README.md#internal-ingress-for-scheduled-api-calls)
-on the module. Keep the HTTPS origin in `retention.api_url`. The same IP
+[`cronjob_ingress_service`](../../README.md#internal-ingress-for-scheduled-api-calls)
+to the Service name and namespace. Keep the HTTPS origin in `retention.api_url`. The same IP
 applies to scheduled notifications. The token bootstrap Job uses normal DNS.
 
 Provide exact unique engagement names. This example enables automatic token
@@ -60,6 +60,7 @@ cessation is required. Terraform rollback cannot restore deleted data.
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | ~> 1.3 |
 | <a name="requirement_helm"></a> [helm](#requirement\_helm) | ~> 2.0 |
+| <a name="requirement_kubernetes"></a> [kubernetes](#requirement\_kubernetes) | >= 2.23.0 |
 
 ## Providers
 

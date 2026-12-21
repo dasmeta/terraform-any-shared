@@ -42,8 +42,8 @@ resource "helm_release" "retention" {
 
   lifecycle {
     precondition {
-      condition     = var.cronjob_api_ip == null || length(local.cronjob_api_aliases.retention) > 0
-      error_message = "When cronjob_api_ip is set, retention.api_url must use HTTPS and a DNS hostname."
+      condition     = local.cronjob_api_ip == null || length(local.cronjob_api_aliases.retention) > 0
+      error_message = "When overriding CronJob routing, retention.api_url must use HTTPS and a DNS hostname."
     }
     precondition {
       condition     = length(var.name) <= 42

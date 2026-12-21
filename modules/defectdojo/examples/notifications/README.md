@@ -1,8 +1,8 @@
 # Notification example
 
 To route poll and digest API calls through an internal ingress, set
-[`cronjob_api_ip`](../../README.md#internal-ingress-for-scheduled-api-calls)
-on the module. Keep the public HTTPS origin in `notifications.api_url` for
+[`cronjob_ingress_service`](../../README.md#internal-ingress-for-scheduled-api-calls)
+to the Service name and namespace. Keep the public HTTPS origin in `notifications.api_url` for
 certificate verification and links. This option also applies to retention.
 
 For a client/service label in Opsgenie titles, set
@@ -268,6 +268,7 @@ its install/upgrade hook. Managed certificate rotation uses the separate
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | ~> 1.3 |
 | <a name="requirement_helm"></a> [helm](#requirement\_helm) | ~> 2.0 |
+| <a name="requirement_kubernetes"></a> [kubernetes](#requirement\_kubernetes) | >= 2.23.0 |
 
 ## Providers
 

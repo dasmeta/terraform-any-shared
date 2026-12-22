@@ -80,7 +80,7 @@ jobs:
       - name: Validate formatting and generated documentation
         run: |
           terraform fmt -check -recursive
-          terraform-docs markdown table --output-file README.md --output-mode inject --output-check \
+          terraform-docs markdown table --lockfile=false --output-file README.md --output-mode inject --output-check \
             --output-template "$(printf '<!-- BEGINNING OF PRE-COMMIT-TERRAFORM DOCS HOOK -->\n{{ .Content }}\n<!-- END OF PRE-COMMIT-TERRAFORM DOCS HOOK -->')" .
       - name: Validate and test with mocked providers
         run: |

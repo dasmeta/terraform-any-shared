@@ -82,6 +82,38 @@ variable "requests" {
     ])
     error_message = "Each resource request must include CPU and memory."
   }
+
+  validation {
+    condition = try(
+      tonumber(regex("^([0-9]+(?:[.][0-9]+)?)Gi$", var.requests.opensearch.memory)[0]) >= 8,
+      tonumber(regex("^([0-9]+(?:[.][0-9]+)?)Mi$", var.requests.opensearch.memory)[0]) >= 8192,
+      false
+    )
+    error_message = "OpenSearch requires at least 8Gi of memory, expressed in Gi or Mi, for its 4Gi JVM heap."
+  }
+}
+
+variable "limits" {
+  description = "Optional container CPU and memory limits by component. Each limit must accommodate its request."
+  type = object({
+    platform   = optional(map(string), {}) # OpenCTI platform container.
+    worker     = optional(map(string), {}) # OpenCTI worker container.
+    opensearch = optional(map(string), {}) # OpenSearch container.
+    rustfs     = optional(map(string), {}) # RustFS container.
+    rabbitmq   = optional(map(string), {}) # RabbitMQ container.
+    dragonfly  = optional(map(string), {}) # Dragonfly container.
+  })
+  default = {}
+
+  validation {
+    condition = alltrue(flatten([
+      for limits in values(var.limits) : [
+        for resource, quantity in limits :
+        contains(["cpu", "memory"], resource) && trimspace(quantity) != ""
+      ]
+    ]))
+    error_message = "Limits may contain nonempty Kubernetes CPU and memory quantities only."
+  }
 }
 
 variable "storage" {

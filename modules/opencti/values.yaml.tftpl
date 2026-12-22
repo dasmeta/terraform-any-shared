@@ -3,8 +3,7 @@ service:
   type: ClusterIP
 ingress:
   enabled: false
-resources:
-  requests: ${jsonencode(requests.platform)}
+resources: ${jsonencode(resources.platform)}
 env:
   APP__BASE_URL: ${jsonencode(base_url)}
   APP__ADMIN__EMAIL: ${jsonencode(admin_email)}
@@ -46,8 +45,7 @@ volumeMounts:
     readOnly: true
 worker:
   replicaCount: 1
-  resources:
-    requests: ${jsonencode(requests.worker)}
+  resources: ${jsonencode(resources.worker)}
   envFromSecrets:
     OPENCTI_TOKEN: {name: ${jsonencode(secrets.platform)}, key: admin-token}
 opensearch:
@@ -96,8 +94,7 @@ opensearch:
     enableInitChown: false
     storageClass: ${jsonencode(storage_class)}
     size: ${jsonencode(storage.opensearch)}
-  resources:
-    requests: ${jsonencode(requests.opensearch)}
+  resources: ${jsonencode(resources.opensearch)}
 rustfs:
   replicaCount: 1
   image:
@@ -112,8 +109,7 @@ rustfs:
     name: ${jsonencode(storage_class)}
     dataStorageSize: ${jsonencode(storage.rustfs_data)}
     logStorageSize: ${jsonencode(storage.rustfs_logs)}
-  resources:
-    requests: ${jsonencode(requests.rustfs)}
+  resources: ${jsonencode(resources.rustfs)}
 rabbitmq:
   replicaCount: 1
   networkPolicy:
@@ -127,8 +123,7 @@ rabbitmq:
     enabled: true
     storageClass: ${jsonencode(storage_class)}
     size: ${jsonencode(storage.rabbitmq)}
-  resources:
-    requests: ${jsonencode(requests.rabbitmq)}
+  resources: ${jsonencode(resources.rabbitmq)}
 redis:
   replicaCount: 1
   passwordFromSecret:
@@ -148,5 +143,4 @@ redis:
     useFullnameForVolumes: true
     storageClassName: ${jsonencode(storage_class)}
     requests: ${jsonencode(storage.dragonfly)}
-  resources:
-    requests: ${jsonencode(requests.dragonfly)}
+  resources: ${jsonencode(resources.dragonfly)}

@@ -53,3 +53,37 @@ run "reject_reused_broker_secret" {
 
   expect_failures = [var.secrets]
 }
+
+run "container_limits" {
+  command = plan
+
+  variables {
+    limits = {
+      opensearch = { cpu = "3", memory = "10Gi" }
+    }
+    requests = {
+      opensearch = { cpu = "2", memory = "8192Mi" }
+    }
+  }
+
+  assert {
+    condition = (
+      yamldecode(helm_release.this.values[0]).opensearch.resources.limits.memory == "10Gi" &&
+      yamldecode(helm_release.this.values[0]).opensearch.resources.requests.memory == "8192Mi" &&
+      yamldecode(helm_release.this.values[0]).opensearch.opensearchJavaOpts == "-Xms4g -Xmx4g"
+    )
+    error_message = "The chart must receive the requested OpenSearch limits and retain its 4Gi JVM heap."
+  }
+}
+
+run "reject_undersized_opensearch" {
+  command = plan
+
+  variables {
+    requests = {
+      opensearch = { cpu = "2", memory = "7Gi" }
+    }
+  }
+
+  expect_failures = [var.requests]
+}

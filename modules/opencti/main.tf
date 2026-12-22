@@ -6,10 +6,16 @@ locals {
     admin_email   = var.access.admin_email
     storage_class = var.storage_class
     storage       = var.storage
-    requests      = var.requests
-    secrets       = var.secrets
-    search_host   = local.search_host
-    search        = var.search_identity
+    resources = {
+      for component, requests in var.requests :
+      component => merge(
+        { requests = requests },
+        length(var.limits[component]) == 0 ? {} : { limits = var.limits[component] }
+      )
+    }
+    secrets     = var.secrets
+    search_host = local.search_host
+    search      = var.search_identity
   })
 }
 

@@ -1,0 +1,29 @@
+locals {
+  chart_version = "4.0.10"
+  search_host   = "opensearch-cluster-master.${var.namespace}.svc"
+  helm_values = templatefile("${path.module}/values.yaml.tftpl", {
+    base_url      = var.access.base_url
+    admin_email   = var.access.admin_email
+    storage_class = var.storage_class
+    storage       = var.storage
+    requests      = var.requests
+    secrets       = var.secrets
+    search_host   = local.search_host
+    search        = var.search_identity
+  })
+}
+
+resource "helm_release" "this" {
+  name             = "opencti"
+  namespace        = var.namespace
+  create_namespace = false
+  repository       = "https://devops-ia.github.io/helm-opencti"
+  chart            = "opencti"
+  version          = local.chart_version
+  timeout          = 1200
+  wait             = true
+
+  values = [local.helm_values]
+
+  depends_on = [kubernetes_network_policy_v1.namespace_ingress, kubernetes_network_policy_v1.component_ingress]
+}

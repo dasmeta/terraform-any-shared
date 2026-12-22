@@ -1,0 +1,152 @@
+replicaCount: 1
+service:
+  type: ClusterIP
+ingress:
+  enabled: false
+resources:
+  requests: ${jsonencode(requests.platform)}
+env:
+  APP__BASE_URL: ${jsonencode(base_url)}
+  APP__ADMIN__EMAIL: ${jsonencode(admin_email)}
+  APP__ADMIN__PASSWORD: null
+  APP__ADMIN__TOKEN: null
+  APP__ENCRYPTION_KEY: null
+  APP__HEALTH_ACCESS_KEY: null
+  MINIO__ACCESS_KEY: null
+  MINIO__SECRET_KEY: null
+  RABBITMQ__PASSWORD: null
+  RETENTION_MANAGER__ENABLED: "false"
+  ELASTICSEARCH__URL: "https://${search_host}:9200"
+  ELASTICSEARCH__SSL__CA: /etc/opencti/search-ca/ca.crt
+  ELASTICSEARCH__SSL__REJECT_UNAUTHORIZED: "true"
+  MINIO__ENDPOINT: opencti-rustfs-svc
+  RABBITMQ__HOSTNAME: opencti-rabbitmq
+  REDIS__HOSTNAME: opencti-redis
+envFromSecrets:
+  APP__ADMIN__PASSWORD: {name: ${jsonencode(secrets.platform)}, key: admin-password}
+  APP__ADMIN__TOKEN: {name: ${jsonencode(secrets.platform)}, key: admin-token}
+  APP__ENCRYPTION_KEY: {name: ${jsonencode(secrets.platform)}, key: encryption-key}
+  APP__HEALTH_ACCESS_KEY: {name: ${jsonencode(secrets.platform)}, key: health-key}
+  ELASTICSEARCH__USERNAME: {name: ${jsonencode(secrets.search_app)}, key: username}
+  ELASTICSEARCH__PASSWORD: {name: ${jsonencode(secrets.search_app)}, key: password}
+  MINIO__ACCESS_KEY: {name: ${jsonencode(secrets.rustfs)}, key: RUSTFS_ACCESS_KEY}
+  MINIO__SECRET_KEY: {name: ${jsonencode(secrets.rustfs)}, key: RUSTFS_SECRET_KEY}
+  RABBITMQ__PASSWORD: {name: ${jsonencode(secrets.rabbitmq_password)}, key: rabbitmq-password}
+  REDIS__PASSWORD: {name: ${jsonencode(secrets.dragonfly)}, key: password}
+volumes:
+  - name: search-ca
+    secret:
+      secretName: ${jsonencode(secrets.search_ca)}
+      items:
+        - key: ca.crt
+          path: ca.crt
+volumeMounts:
+  - name: search-ca
+    mountPath: /etc/opencti/search-ca
+    readOnly: true
+worker:
+  replicaCount: 1
+  resources:
+    requests: ${jsonencode(requests.worker)}
+  envFromSecrets:
+    OPENCTI_TOKEN: {name: ${jsonencode(secrets.platform)}, key: admin-token}
+opensearch:
+  singleNode: true
+  protocol: https
+  opensearchJavaOpts: "-Xms4g -Xmx4g"
+  extraEnvs:
+    - {name: DISABLE_INSTALL_DEMO_CONFIG, value: "true"}
+  config:
+    opensearch.yml: |
+      cluster.name: opensearch-cluster
+      network.host: 0.0.0.0
+      node.store.allow_mmap: false
+      plugins.security.ssl.transport.pemcert_filepath: tls/tls.crt
+      plugins.security.ssl.transport.pemkey_filepath: tls/tls.key
+      plugins.security.ssl.transport.pemtrustedcas_filepath: tls/ca.crt
+      plugins.security.ssl.transport.enforce_hostname_verification: true
+      plugins.security.ssl.http.enabled: true
+      plugins.security.ssl.http.pemcert_filepath: tls/tls.crt
+      plugins.security.ssl.http.pemkey_filepath: tls/tls.key
+      plugins.security.ssl.http.pemtrustedcas_filepath: tls/ca.crt
+      plugins.security.allow_unsafe_democertificates: false
+      plugins.security.allow_default_init_securityindex: true
+      plugins.security.nodes_dn: [${jsonencode(search.node_dn)}]
+      plugins.security.authcz.admin_dn: [${jsonencode(search.admin_dn)}]
+  secretMounts:
+    - name: search-tls
+      secretName: ${jsonencode(secrets.search_tls)}
+      path: /usr/share/opensearch/config/tls
+  securityConfig:
+    enabled: true
+    config:
+      securityConfigSecret: ${jsonencode(secrets.search_security)}
+  readinessProbe:
+    tcpSocket: null
+    exec:
+      command:
+        - sh
+        - -ec
+        - |
+          test "$(curl --silent --show-error --max-time 2 --output /dev/null --write-out '%%{http_code}' \
+            --cacert /usr/share/opensearch/config/tls/ca.crt \
+            --resolve ${search_host}:9200:127.0.0.1 https://${search_host}:9200/)" = "401"
+  persistence:
+    enabled: true
+    enableInitChown: false
+    storageClass: ${jsonencode(storage_class)}
+    size: ${jsonencode(storage.opensearch)}
+  resources:
+    requests: ${jsonencode(requests.opensearch)}
+rustfs:
+  replicaCount: 1
+  image:
+    initImage:
+      tag: 1.37.0
+  secret:
+    existingSecret: ${jsonencode(secrets.rustfs)}
+    rustfs:
+      access_key: null
+      secret_key: null
+  storageclass:
+    name: ${jsonencode(storage_class)}
+    dataStorageSize: ${jsonencode(storage.rustfs_data)}
+    logStorageSize: ${jsonencode(storage.rustfs_logs)}
+  resources:
+    requests: ${jsonencode(requests.rustfs)}
+rabbitmq:
+  replicaCount: 1
+  networkPolicy:
+    enabled: false
+  auth:
+    password: ""
+    erlangCookie: ""
+    existingPasswordSecret: ${jsonencode(secrets.rabbitmq_password)}
+    existingErlangSecret: ${jsonencode(secrets.rabbitmq_cookie)}
+  persistence:
+    enabled: true
+    storageClass: ${jsonencode(storage_class)}
+    size: ${jsonencode(storage.rabbitmq)}
+  resources:
+    requests: ${jsonencode(requests.rabbitmq)}
+redis:
+  replicaCount: 1
+  passwordFromSecret:
+    enable: true
+    existingSecret:
+      name: ${jsonencode(secrets.dragonfly)}
+      key: password
+  extraArgs:
+    - "--cache_mode=false"
+    - "--dir=/data"
+    - "--dbfilename=dump"
+    - "--snapshot_cron=*/5 * * * *"
+  env:
+    - {name: HEALTHCHECK_PORT, value: "6379"}
+  storage:
+    enabled: true
+    useFullnameForVolumes: true
+    storageClassName: ${jsonencode(storage_class)}
+    requests: ${jsonencode(storage.dragonfly)}
+  resources:
+    requests: ${jsonencode(requests.dragonfly)}

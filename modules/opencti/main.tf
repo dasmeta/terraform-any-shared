@@ -31,5 +31,12 @@ resource "helm_release" "this" {
 
   values = [local.helm_values]
 
+  lifecycle {
+    precondition {
+      condition     = length(local.invalid_limits) == 0
+      error_message = "Resource limits must use valid Kubernetes quantities and be at least their requests. Check ${join(", ", local.invalid_limits)}."
+    }
+  }
+
   depends_on = [kubernetes_network_policy_v1.namespace_ingress, kubernetes_network_policy_v1.component_ingress]
 }

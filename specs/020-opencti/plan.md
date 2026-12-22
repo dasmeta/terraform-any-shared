@@ -7,3 +7,5 @@ Check Terraform configuration, mock-provider plans and the rendered Kubernetes r
 ## Review follow-up
 
 Add one offline OpenCTI CI job alongside the shared Terraform test matrix. Keep OpenCTI isolated from the reusable actions' environment credentials and global pre-commit output. Check the generated module docs and compare the Terraform policy selectors and ports with the pinned chart render in that job. Accept narrowly typed container resource limits. Keep the fixed heap and enforce the 8Gi minimum OpenSearch request; retain module ownership of security-critical chart settings.
+
+The re-review identified resource limits that can pass planning below their requests. Add a Helm release precondition that compares explicitly supplied limits with their corresponding requests after normalizing Kubernetes quantities. Keep the current inputs and chart values.

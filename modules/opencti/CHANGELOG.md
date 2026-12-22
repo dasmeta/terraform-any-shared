@@ -9,3 +9,7 @@
 ### Changed
 
 - Support optional CPU and memory limits and enforce the minimum OpenSearch memory request for the bundled heap.
+
+### Fixed
+
+- Reject CPU and memory limits below their requests during Terraform planning.

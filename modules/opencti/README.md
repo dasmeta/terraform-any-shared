@@ -46,7 +46,7 @@ Set the Helm and Kubernetes providers in the caller. The module allows worker ac
 | `search_identity` | Exact subject DNs of the node and separate security administrator certificates. |
 | `requests` | Optional CPU and memory requests by component. Each override supplies both quantities. |
 | `storage` | Optional capacity overrides by volume. |
-| `limits` | Optional CPU and memory limits per component. Each limit must be at least its corresponding request. |
+| `limits` | Optional CPU and memory limits per component. Terraform rejects limits below their corresponding requests during planning when the quantities are known. |
 
 | Component | CPU | Memory | PVC |
 | --- | --- | --- | --- |

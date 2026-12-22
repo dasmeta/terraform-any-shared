@@ -17,3 +17,5 @@
 - [x] Add typed resource limits and reject settings that undersize the fixed OpenSearch heap.
 
 Four mocked tests and the chart policy check passed locally with Helm providers 2.17.0 and 3.2.0. Generated documentation matches the pinned formatter.
+
+- [x] Reject undersized CPU and memory limits during planning. Verify equivalent quantities and partial limit overrides. Six mocked plans passed with Helm providers 2.17.0 and 3.2.0.

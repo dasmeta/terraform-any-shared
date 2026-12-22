@@ -59,7 +59,8 @@ run "container_limits" {
 
   variables {
     limits = {
-      opensearch = { cpu = "3", memory = "10Gi" }
+      opensearch = { cpu = "2000m", memory = "8Gi" }
+      worker     = { memory = "134217728e0" }
     }
     requests = {
       opensearch = { cpu = "2", memory = "8192Mi" }
@@ -68,7 +69,9 @@ run "container_limits" {
 
   assert {
     condition = (
-      yamldecode(helm_release.this.values[0]).opensearch.resources.limits.memory == "10Gi" &&
+      yamldecode(helm_release.this.values[0]).opensearch.resources.limits.cpu == "2000m" &&
+      yamldecode(helm_release.this.values[0]).opensearch.resources.limits.memory == "8Gi" &&
+      yamldecode(helm_release.this.values[0]).worker.resources.limits == { memory = "134217728e0" } &&
       yamldecode(helm_release.this.values[0]).opensearch.resources.requests.memory == "8192Mi" &&
       yamldecode(helm_release.this.values[0]).opensearch.opensearchJavaOpts == "-Xms4g -Xmx4g"
     )
@@ -86,4 +89,28 @@ run "reject_undersized_opensearch" {
   }
 
   expect_failures = [var.requests]
+}
+
+run "reject_cpu_limit_below_request" {
+  command = plan
+
+  variables {
+    limits = {
+      platform = { cpu = "1999m" }
+    }
+  }
+
+  expect_failures = [helm_release.this]
+}
+
+run "reject_memory_limit_below_request" {
+  command = plan
+
+  variables {
+    limits = {
+      platform = { memory = "8000M" }
+    }
+  }
+
+  expect_failures = [helm_release.this]
 }

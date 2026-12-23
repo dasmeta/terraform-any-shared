@@ -4,6 +4,7 @@ pollSchedule: "0 * * * *"
 digestSchedule: "30 13 * * *"
 timeZone: UTC
 contentChecksum: ""
+apiHostAliases: []
 apiTokenSecret:
   name: ""
   key: api-key

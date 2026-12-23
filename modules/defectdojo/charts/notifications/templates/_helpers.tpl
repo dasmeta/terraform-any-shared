@@ -16,6 +16,10 @@ metadata:
     checksum/source: {{ toJson $root.Values.sourceFiles | sha256sum | quote }}
     checksum/dependencies: {{ toJson $root.Values.wheelFiles | sha256sum | quote }}
 spec:
+  {{- if and (has .kind (list "poll" "digest")) $root.Values.apiHostAliases }}
+  hostAliases:
+    {{- toYaml $root.Values.apiHostAliases | nindent 4 }}
+  {{- end }}
   restartPolicy: Never
   automountServiceAccountToken: false
   securityContext:

@@ -27,8 +27,9 @@ resource "helm_release" "retention" {
   wait      = var.wait
 
   values = [jsonencode({
-    schedule = var.retention.schedule
-    timeZone = var.retention.time_zone
+    schedule       = var.retention.schedule
+    timeZone       = var.retention.time_zone
+    apiHostAliases = local.cronjob_api_aliases.retention
     apiTokenSecret = {
       name = local.retention_token_secret_name
       key  = var.retention.api_token_secret.key
@@ -40,6 +41,10 @@ resource "helm_release" "retention" {
   depends_on = [helm_release.this, helm_release.retention_bootstrap]
 
   lifecycle {
+    precondition {
+      condition     = local.cronjob_api_ip == null || length(local.cronjob_api_aliases.retention) > 0
+      error_message = "When overriding CronJob routing, retention.api_url must use HTTPS and a DNS hostname."
+    }
     precondition {
       condition     = length(var.name) <= 42
       error_message = "When retention is enabled, name must be at most 42 characters to leave room for the CronJob suffix."

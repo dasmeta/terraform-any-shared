@@ -1,5 +1,10 @@
 # Notification example
 
+To route poll and digest API calls through an internal ingress, set
+[`cronjob_ingress_service`](../../README.md#internal-ingress-for-scheduled-api-calls)
+to the Service name and namespace. Keep the public HTTPS origin in `notifications.api_url` for
+certificate verification and links. This option also applies to retention.
+
 For a client/service label in Opsgenie titles, set
 `notifications.opsgenie_title_prefix = "Example Security:"` on the parent module.
 This affects finding and summary titles only; tags, other channels and database
@@ -83,6 +88,8 @@ Previously open findings absent from the active list are reconciled in bounded
 Test-scoped ID batches, including all statuses and severities. Missing or moved
 IDs remain unknown rather than inferred fixed. A source-collection error saves
 no partial observations; already committed pending deliveries can still retry.
+The import history list request uses a 60-second socket timeout to allow for
+large import histories. Other DefectDojo API reads use 20 seconds.
 
 The state namespace uses the canonical API origin: hostname/scheme case,
 trailing slash and explicit default ports (`:443` for HTTPS, `:80` for HTTP,
@@ -261,6 +268,7 @@ its install/upgrade hook. Managed certificate rotation uses the separate
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | ~> 1.3 |
 | <a name="requirement_helm"></a> [helm](#requirement\_helm) | ~> 2.0 |
+| <a name="requirement_kubernetes"></a> [kubernetes](#requirement\_kubernetes) | >= 2.23.0 |
 
 ## Providers
 

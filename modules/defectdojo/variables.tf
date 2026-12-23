@@ -50,6 +50,34 @@ variable "custom_configs" {
   default     = {}
 }
 
+variable "cronjob_ingress_service" {
+  description = "Optional ingress Service name and namespace. Scheduled workers use its ClusterIP for their HTTPS API hostnames. Omit for normal DNS or when setting cronjob_api_ip."
+  type = object({
+    name      = string
+    namespace = string
+  })
+  default = null
+
+  validation {
+    condition = var.cronjob_ingress_service == null ? true : alltrue([
+      for label in [var.cronjob_ingress_service.name, var.cronjob_ingress_service.namespace] :
+      can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", label))
+    ])
+    error_message = "The ingress Service name and namespace must be valid Kubernetes DNS labels."
+  }
+}
+
+variable "cronjob_api_ip" {
+  description = "Optional ingress IP for the HTTPS API hostname in poll, digest and retention pods. Defaults to normal DNS resolution."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.cronjob_api_ip == null || can(cidrhost("${var.cronjob_api_ip}/32", 0))
+    error_message = "cronjob_api_ip must be a single IPv4 or IPv6 address."
+  }
+}
+
 variable "retention" {
   type = object({
     enabled   = optional(bool, false)

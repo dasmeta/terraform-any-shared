@@ -9,6 +9,7 @@ import threading
 import unittest
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest.mock import patch
 from urllib.parse import urlencode
 
 
@@ -39,6 +40,7 @@ def sample_test(test_id=1, branch="feature/example", environment="development"):
 class FakeAPI:
     def __init__(self, tests=None):
         self.tests = {t["id"]: copy.deepcopy(t) for t in (tests or [sample_test()])}
+        self.listed_tests = self.tests.values()
         self.histories = {
             key: {"id": key + 100, "test": key, "type": "reimport", "branch_tag": t["branch_tag"], "created": OLD, "modified": OLD}
             for key, t in self.tests.items()
@@ -61,7 +63,7 @@ class FakeAPI:
         params = params or {}
         self.requests.append(("GET", path, dict(params)))
         if path in ("tests/", "engagements/"):
-            rows = self.engagements if path == "engagements/" else [t for t in self.tests.values() if t["engagement"] == int(params["engagement"])]
+            rows = self.engagements if path == "engagements/" else [t for t in self.listed_tests if t["engagement"] == int(params["engagement"])]
             if self.bad_engagement and path == "tests/":
                 rows = [dict(rows[0], engagement=999)]
             offset, limit = int(params.get("offset", 0)), int(params.get("limit", 50))
@@ -121,6 +123,65 @@ class PolicyTests(unittest.TestCase):
         result = self.run_worker()
         self.assertEqual(self.api.deleted, [1])
         self.assertEqual(result["confirmed"], 1)
+
+    def test_large_inventory_skips_ineligible_details_and_rechecks_candidate(self):
+        tests = [sample_test(i, branch="main") for i in range(1, 2001)]
+        tests.append(sample_test(2001))
+        api = FakeAPI(tests)
+        with patch("builtins.print"):
+            result = self.run_worker(api)
+        self.assertEqual(result, {"skipped": 2000, "requested": 1, "confirmed": 1, "pending": 0})
+        self.assertEqual(api.detail_reads, {2001: 2})
+        self.assertEqual(api.deleted, [2001])
+        paths = [path for _, path, _ in api.requests]
+        self.assertEqual(paths.count("tests/"), 41)
+        self.assertEqual(paths.count("test_imports/"), 2)
+        self.assertEqual(paths.count("findings/"), 4)
+        self.assertEqual(len(paths), 51)  # 41 pages, two snapshots, DELETE and confirmation.
+
+    def test_ineligible_list_rows_need_only_the_inventory_request(self):
+        api = FakeAPI([
+            dict(sample_test(1), updated=RECENT),
+            dict(sample_test(2), title="Legacy"),
+            dict(sample_test(3), test_type_name="Other Scan"),
+            dict(sample_test(4), percent_complete=50),
+            dict(sample_test(5), branch_tag="mismatch"),
+            sample_test(6, branch="deploy-1"),
+            sample_test(7, environment="protected"),
+            sample_test(8, environment="production"),
+        ])
+        result = self.run_worker(api, protected_branches=["deploy-*"], protected_environments=["protected"])
+        self.assertEqual(result["skipped"], 8)
+        self.assertEqual([path for _, path, _ in api.requests], ["tests/"])
+
+    def test_partial_list_row_falls_back_to_fresh_details(self):
+        api = FakeAPI()
+        api.listed_tests = [{"id": 1, "engagement": 7}]
+        self.run_worker(api)
+        self.assertEqual(api.detail_reads, {1: 2})
+        self.assertEqual(api.deleted, [1])
+
+    def test_fresh_details_override_a_stale_candidate_in_the_list(self):
+        api = FakeAPI([dict(sample_test(), updated=RECENT)])
+        api.listed_tests = [sample_test()]
+        self.run_worker(api)
+        self.assertEqual(api.detail_reads, {1: 1})
+        self.assertEqual(api.deleted, [])
+
+    def test_duplicate_ineligible_row_still_aborts_inventory(self):
+        api = FakeAPI()
+        api.listed_tests = [sample_test(), sample_test(branch="main")]
+        with self.assertRaisesRegex(retention.RetentionError, "duplicate_test"):
+            self.run_worker(api)
+        self.assertEqual(api.detail_reads, {})
+        self.assertEqual(api.deleted, [])
+
+    def test_ineligible_row_with_wrong_scope_still_aborts_inventory(self):
+        api = FakeAPI([sample_test(branch="main")])
+        api.bad_engagement = True
+        with self.assertRaisesRegex(retention.RetentionError, "invalid_test_scope"):
+            self.run_worker(api)
+        self.assertEqual(api.deleted, [])
 
     def test_recent_import_preserves_years_old_test(self):
         api = FakeAPI()
@@ -205,6 +266,14 @@ class PolicyTests(unittest.TestCase):
                 setattr(api, field, value)
                 self.run_worker(api)
                 self.assertEqual(api.deleted, [])
+                finding_requests = [
+                    params for method, path, params in api.requests
+                    if method == "GET" and path == "findings/"
+                ]
+                expected_requests = [{"test": 1, "limit": 1, "active": "true"}]
+                if field == "total":
+                    expected_requests.append({"test": 1, "limit": 1})
+                self.assertEqual(finding_requests, expected_requests)
 
     def test_changed_snapshot_is_preserved(self):
         api = FakeAPI()
@@ -390,6 +459,24 @@ class HTTPTests(unittest.TestCase):
         api = retention.API(self.url, "offline-token")
         self.assertEqual(api.get("tests/", {"engagement": 7})["count"], 0)
         self.assertEqual(self.calls, [("/api/v2/tests/?engagement=7", "Token offline-token")])
+
+    def test_longer_timeout_only_for_findings_and_import_history_lists(self):
+        api = retention.API(self.url, "offline-token")
+        with patch.object(api.opener, "open", wraps=api.opener.open) as opened:
+            for path, params, timeout in (
+                ("findings/", {"test": 1, "limit": 1, "active": "true"}, 60),
+                ("findings/", {"test": 1, "limit": 1}, 60),
+                ("test_imports/", {"test": 1, "limit": 1, "o": "-created"}, 60),
+                ("findings/1/", None, 30),
+                ("test_imports/1/", None, 30),
+                ("tests/", {"engagement": 7}, 30),
+                ("tests/1/", None, 30),
+            ):
+                with self.subTest(path=path, params=params):
+                    api.get(path, params)
+                    self.assertEqual(opened.call_args.kwargs["timeout"], timeout)
+            api.delete("tests/1/")
+            self.assertEqual(opened.call_args.kwargs["timeout"], 30)
 
     def test_http_errors_are_sanitized(self):
         for code in [403, 500]:

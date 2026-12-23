@@ -88,8 +88,10 @@ class API:
         url = self.base + path + ("?" + urlencode(params) if params else "")
         request = Request(url, method=method, headers={"Authorization": "Token " + self.token,
                                                        "Accept": "application/json"})
+        # Even a single page with limit=1 can take over 30 seconds for large Tests.
+        timeout = 60 if method == "GET" and path in ("findings/", "test_imports/") else 30
         try:
-            with self.opener.open(request, timeout=30) as response:
+            with self.opener.open(request, timeout=timeout) as response:
                 body = response.read(8 * 1024 * 1024 + 1)
                 if len(body) > 8 * 1024 * 1024:
                     raise RetentionError("response_budget")
@@ -117,6 +119,7 @@ class API:
 
 
 class Worker:
+    METADATA_FIELDS = frozenset(("title", "updated", "test_type_name", "percent_complete", "branch_tag"))
     TITLE = re.compile(r"Trivy: ([^\[\]\r\n]+) \[ref:branch:([^\]\r\n]+)\](?: \[env:([^\]\r\n]+)\])?")
     BRANCHES = ("main", "master", "develop", "trunk", "prod", "production", "release/*")
     ENVIRONMENTS = ("prod", "production", "prod-*", "production-*", "release")
@@ -260,7 +263,9 @@ class Worker:
                     if row["id"] in seen:
                         raise RetentionError("duplicate_test")
                     seen.add(row["id"])
-                    tests.append((row["id"], engagement))
+                    # Partial list responses still require a detail read. Count every row in the inventory.
+                    needs_detail = not self.METADATA_FIELDS.issubset(row) or self.candidate_metadata(row) is not None
+                    tests.append((row["id"], engagement, needs_detail))
                 offset += len(page["results"])
                 if offset == expected and page["next"] is None:
                     break
@@ -268,11 +273,7 @@ class Worker:
                     raise RetentionError("incomplete_inventory")
         return tests
 
-    def snapshot(self, test_id, engagement):
-        test = self.request(f"tests/{test_id}/", missing_ok=True)
-        if test is None:
-            return None
-        self.scoped_test(test, engagement, test_id)
+    def candidate_metadata(self, test):
         title = test.get("title")
         match = self.TITLE.fullmatch(title) if isinstance(title, str) else None
         updated = timestamp(test.get("updated"))
@@ -287,6 +288,17 @@ class Worker:
                                       (environment, self.ENVIRONMENTS, "protected_environments")):
             if any(fnmatch.fnmatchcase(value.lower(), p.lower()) for p in (*builtins, *self.config[key])):
                 return None
+        return branch, updated
+
+    def snapshot(self, test_id, engagement):
+        test = self.request(f"tests/{test_id}/", missing_ok=True)
+        if test is None:
+            return None
+        self.scoped_test(test, engagement, test_id)
+        metadata = self.candidate_metadata(test)
+        if metadata is None:
+            return None
+        branch, updated = metadata
         history = self.page("test_imports/", {"test": test_id, "o": "-created", "limit": 1})
         if not history["results"]:
             if history["count"]:
@@ -313,18 +325,20 @@ class Worker:
                     raise RetentionError("invalid_active_response")
             if findings["count"] and not findings["results"]:
                 raise RetentionError("incomplete_findings_response")
+            if active and findings["count"]:
+                return None
             counts.append(findings["count"])
-        if counts[0] or counts[1] > 10000:
+        if counts[1] > 10000:
             return None
-        return (test_id, engagement, title, branch, test["test_type_name"], test["percent_complete"],
+        return (test_id, engagement, test["title"], branch, test["test_type_name"], test["percent_complete"],
                 updated, record["id"], record["type"], record["branch_tag"], created, modified, *counts)
 
     def run(self):
         inventory = self.inventory()  # Finish every scoped page before any DELETE.
-        for test_id, engagement in inventory:
+        for test_id, engagement, needs_detail in inventory:
             if self.summary["requested"] >= self.config["max_tests_per_run"]:
                 break
-            first = self.snapshot(test_id, engagement)
+            first = self.snapshot(test_id, engagement) if needs_detail else None
             if first is None or self.snapshot(test_id, engagement) != first:
                 self.summary["skipped"] += 1
                 print(json.dumps({"test_id": test_id, "reason": "preserved"}), flush=True)

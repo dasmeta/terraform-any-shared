@@ -91,8 +91,10 @@ class API:
         self.calls += 1
         request = Request(self.base + path + ('?' + urlencode(params) if params else ''),
                           headers={'Authorization': 'Token ' + self.token, 'Accept': 'application/json'})
+        # The import history collection serializes finding actions even with limit=1.
+        timeout = 60 if path == 'test_imports/' else 20
         try:
-            with self.opener.open(request, timeout=20) as response:
+            with self.opener.open(request, timeout=timeout) as response:
                 if response.status != 200:
                     raise SourceError('unexpected_api_status')
                 raw = response.read(8 * 1024 * 1024 + 1)

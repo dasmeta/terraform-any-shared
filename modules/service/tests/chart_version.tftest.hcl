@@ -67,6 +67,19 @@ run "pin_oci_chart" {
   }
 }
 
+run "pin_v_prefixed_chart" {
+  command = plan
+
+  variables {
+    chart_version = "v1.17.2"
+  }
+
+  assert {
+    condition     = helm_release.service.version == "v1.17.2"
+    error_message = "An exact version with a v prefix must reach the Helm provider unchanged."
+  }
+}
+
 run "reject_empty_version" {
   command = plan
 

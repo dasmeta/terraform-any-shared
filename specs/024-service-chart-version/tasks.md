@@ -61,3 +61,7 @@ Setup → foundation → US1 → US2 → US3 → polish. US2 depends on the shar
 ## Implementation Strategy
 
 MVP is US1 compatibility. Add US2 exact pinning and validation, then US3 consumer guidance. Existing implementation is retained and inspected; only missing requirements are corrected. Do not claim historical tests as new runs or use live cluster operations.
+
+## Review follow-up
+
+- [x] T019 Accept an optional `v` prefix in the exact chart version, verify it passes through unchanged, and document pin removal behavior.

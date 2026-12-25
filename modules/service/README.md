@@ -7,7 +7,9 @@ Set `chart_version` to pin the selected chart to an exact version. Omit it or
 pass `null` to keep the Helm provider's existing version selection. Terraform's
 `version` argument on a registry module call selects the Terraform module
 release. For an existing release, use its installed chart version if you want
-to pin it without requesting a chart upgrade, and review the plan.
+to pin it without requesting a chart upgrade, and review the plan. Removing
+the pin or setting it to null retains the existing release version with Helm
+providers 2.17.0 and 3.1.1.
 
 ## Documentation
 

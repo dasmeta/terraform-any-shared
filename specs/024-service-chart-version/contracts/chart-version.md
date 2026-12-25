@@ -22,7 +22,7 @@ suffix     = identifier ("." identifier)*
 version    = core ["-" suffix] ["+" suffix]
 ```
 
-The entire string must match. There is no leading `v`, whitespace trimming, wildcard expansion, constraint solving or floating alias. This is the current exact-version syntax, not a promise of full strict SemVer validation. Publication and provider-specific resolution of a syntactically accepted pin remain source/provider responsibilities.
+The entire string must match. An optional leading `v` is accepted and passed unchanged. Whitespace trimming, wildcard expansion, constraint solving and floating aliases are not supported. This is the current exact-version syntax, not a promise of full strict SemVer validation. Publication and provider-specific resolution of a syntactically accepted pin remain source/provider responsibilities.
 
 | Input | Expected result |
 | --- | --- |

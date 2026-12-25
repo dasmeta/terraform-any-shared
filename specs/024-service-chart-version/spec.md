@@ -121,3 +121,7 @@ Historical requirement identifiers are retained for continuity with the existing
 ## Implementation continuation — 2026-12-25
 
 The later user instruction authorizes correction of the existing implementation, tests and documentation in this isolated checkout, superseding the earlier artifact-only replay boundary. All functional and compatibility requirements and the historical chronology above remain unchanged.
+
+## Review clarification
+
+Exact chart versions may start with `v` and must reach the Helm provider unchanged. An existing release retains its current version when the pin is removed or set to null for the tested provider versions.

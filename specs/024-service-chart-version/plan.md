@@ -165,3 +165,7 @@ CloudBrowser context is conditional reusable-catalog work with no resolved custo
 Phase 0 produced [research.md](research.md). Phase 1 produced [data-model.md](data-model.md), [contract](contracts/chart-version.md) and [quickstart.md](quickstart.md). No unresolved product clarification or unjustified new design violation remains. Disabled before/after plan hooks are recorded in [replay-evidence.md](replay-evidence.md).
 
 Next command: `$speckit-tasks` to reconcile the existing historical task list within the same package. This command stops after Phase 1; it neither regenerates task completion claims nor implements changes.
+
+## Implementation continuation — 2026-12-25
+
+The user subsequently authorized implementation and corrections within the isolated clone, superseding this planning replay's artifact-only edit boundary. The existing implementation predates this continuation; the historical plan and replay chronology remain unchanged. Regenerate actionable implementation and verification tasks, retain the approved narrow interface, add missing validation coverage and reconcile documentation. No provider floor, feature expansion, branch or remote operation is authorized.

@@ -132,3 +132,28 @@ Executed the installed `speckit-implement` instructions after the module impleme
 ### Setup and verification limits
 
 Git and the existing `.gitignore` were reviewed. `.terraformignore` is absent; the installed implement guidance requests creating one for Terraform, but this replay explicitly permits edits only within the feature package, so no repository-level ignore file was created. No Terraform command, remote operation, infrastructure action, commit, push or branch switch was performed during this implement replay. Historical test results retain their original attribution and limitations.
+
+## Tasks and implementation continuation — 2026-12-25
+
+The user requested executable implementation and verification tasks and authorized corrections in the isolated clone. This continuation follows the already completed implementation and prior review-only replay; neither the new task order nor checked boxes imply that the work originally occurred in that order. The preserved historical files and prior reports remain unchanged. The `setup-tasks.sh --json` invocation failed because `resolve_template_content` was not defined in its environment; the existing `.specify/templates/tasks-template.md` was read directly. The before/after tasks hooks were disabled.
+
+Added independent whitespace-only and wildcard negative cases to `modules/service/tests/chart_version.tftest.hcl`. The existing null default, direct forwarding, input grammar, example, README and changelog already met the requested narrow behavior; no Terraform source or provider constraints were changed in this continuation.
+
+Newly executed locally with Terraform 1.15.8 and locally available provider binaries, in disposable copies and using an offline filesystem mirror:
+
+- `terraform init -backend=false -input=false` succeeded for Helm 2.17.0 and 3.1.1; `terraform validate` succeeded for both.
+- `terraform test -filter=tests/chart_version.tftest.hcl` succeeded with **10 passed, 0 failed** on each provider, including both newly added invalid cases. All test runs use mock providers and `command = plan`.
+- The pinned example initialized offline and `terraform validate` passed using Helm 3.1.1. No example plan or deployment was run.
+- `terraform fmt -check -recursive modules/service` passed; terraform-docs 0.24.0 output check passed for `modules/service/README.md`.
+- Initial sandboxed validate/test attempts failed before any test ran because provider plugin Unix socket binding was denied; the successful rerun used permission for local plugin communication. No cluster or remote service was contacted.
+
+The synthetic no-op parity results above are prior reported evidence, not newly rerun here; the original raw plans and fixture checksums are not present in this package. Actual HTTPS/OCI chart retrieval remains unverified. No apply, branch change, commit, push or remote change was performed.
+
+
+## Independent parity continuation — 2026-12-25
+
+The earlier synthetic harness and state fixtures were found locally and copied into a disposable run directory inside this isolated clone. This is a new execution against those existing fixtures, not recovery of the original historical transcripts. The baseline source was freshly exported from local tag `v4.4.1` (commit `9253eec60e9f03af6bf918197aa16a553caf38ac`); the candidate was copied from the current checkout. Terraform 1.15.8 ran with locally mirrored Helm providers 2.17.0 and 3.1.1, separately pinned per matrix row. Each row used the same copied fixture for all variants, a default singleton and a keyed custom Podinfo module with an aliased provider. The configuration set the Kubernetes host to loopback, disabled kubeconfig, and used `plan -refresh=false -lock=false -detailed-exitcode`; no apply or live infrastructure was used.
+
+For each provider, baseline, omitted and explicit-null plans exited 0. Each contained exactly two no-op release changes; the harness compared full planned release values, addresses and configuration provider binding keys. Provider lock files matched across variants, and the fixture SHA-256 was unchanged before and after the row. The initial sandboxed Helm 2 plan failed to start the local provider plugin; the successful runs used permission for local plugin communication. Init warnings about implicit child provider declarations and the deprecated `-state` flag were retained in local logs; neither changed provider requirements.
+
+Fresh checks in this continuation also passed: `terraform fmt -check -recursive modules/service`, `git diff --check`, and the terraform-docs 0.24.0 generated README output check. The earlier ten mock tests per provider and example validation remain the separately attributed results above, not reruns in this continuation. Controlled HTTPS/OCI chart retrieval remains unverified. Disposable runtime artifacts from this run were removed after inspection; the results recorded here are not original historical evidence.

@@ -57,3 +57,7 @@ An explicit pin may request a chart upgrade. The omitted/null guarantee must not
 ## Delivery boundary
 
 No state migration is designed. Consumer documentation must distinguish chart pin from Terraform registry module `version` and advise plan review when choosing the installed version. Existing callers need no mandatory input change. This replay generates design artifacts only; it performs no apply, live infrastructure access or release.
+
+## Implementation continuation — 2026-12-25
+
+The checked-in mock suite now separately tests whitespace-only and wildcard rejection. Newly executed results and remaining parity and retrieval limitations are recorded in [replay evidence](../replay-evidence.md); the historical evidence table above retains its original attribution.

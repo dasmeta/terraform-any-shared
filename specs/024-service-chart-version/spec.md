@@ -117,3 +117,7 @@ Historical requirement identifiers are retained for continuity with the existing
 - Provider/source support determines whether a published exact version can be retrieved. No registry availability or deployment success claim is made by this specification replay.
 - Historical evidence reports Terraform 1.15.4 and Helm 2.17.0 / 3.1.1. These are tested combinations reported by the prior package, not a new compatibility floor or a claim that every version is supported.
 - Historical plan-only checks did not prove retrieval from a controlled two-version repository/registry. See [replay evidence](replay-evidence.md) for attribution and limits.
+
+## Implementation continuation — 2026-12-25
+
+The later user instruction authorizes correction of the existing implementation, tests and documentation in this isolated checkout, superseding the earlier artifact-only replay boundary. All functional and compatibility requirements and the historical chronology above remain unchanged.

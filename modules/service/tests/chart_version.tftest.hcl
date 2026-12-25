@@ -87,6 +87,26 @@ run "reject_padded_version" {
   expect_failures = [var.chart_version]
 }
 
+run "reject_whitespace_only_version" {
+  command = plan
+
+  variables {
+    chart_version = "   "
+  }
+
+  expect_failures = [var.chart_version]
+}
+
+run "reject_wildcard_version" {
+  command = plan
+
+  variables {
+    chart_version = "1.2.x"
+  }
+
+  expect_failures = [var.chart_version]
+}
+
 run "reject_range" {
   command = plan
 

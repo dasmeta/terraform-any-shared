@@ -51,11 +51,11 @@ EOF
 done
 ```
 
-With `set -e`, a failure stops before writing the success record; retain the failing log and actual exit code separately. Confirm each lock file selected the requested provider version. Expect **eight discovered, passed plan runs per provider**, not a successful command that discovered zero tests.
+With `set -e`, a failure stops before writing the success record; retain the failing log and actual exit code separately. Confirm each lock file selected the requested provider version. Expect **ten discovered, passed plan runs per provider**, not a successful command that discovered zero tests.
 
-The tests cover default, HTTPS and OCI pin forwarding, including `1.2.3-rc.1+build.2`, plus empty/padded/range/partial/latest negatives. They do not prove omitted/null real-provider parity, whitespace-only/wildcard rejection as separate scenarios, or actual chart retrieval. Those gaps must not disappear from the report.
+The tests cover default, HTTPS and OCI pin forwarding, including `1.2.3-rc.1+build.2`, plus empty, padded, whitespace-only, wildcard, range, partial and latest negatives. They do not prove omitted/null real-provider parity or actual chart retrieval. Those gaps must not disappear from the report.
 
-For later complete validation, exercise the missing whitespace-only and wildcard cases with expected failures on `var.chart_version` in an isolated test fixture. Follow the [contract](contracts/chart-version.md). This planning replay does not add or run those tests.
+The whitespace-only and wildcard cases were added after the planning replay. See [replay evidence](replay-evidence.md) for the later execution and its limitations.
 
 ## 2. Validate the pinned Podinfo example and documentation
 
@@ -92,7 +92,7 @@ Record the terraform-docs version and exit code. Review the Podinfo pin `6.9.1`,
 
 ## 3. Preserve and reproduce before-and-after parity
 
-This scenario is **not runnable from the supplied historical Markdown alone**. The original raw synthetic state and harness were not supplied. Obtain or construct an isolated synthetic fixture before running the commands below; record newly constructed fixtures as new evidence, not recovered originals.
+The historical Markdown alone does not contain a runnable fixture. A later independent run used locally discovered synthetic fixtures and is recorded in [replay evidence](replay-evidence.md). Obtain or construct an isolated synthetic fixture before repeating the commands below; distinguish reused or newly constructed fixtures from the historical report.
 
 Prepare the following under `$validation_dir/parity/`:
 

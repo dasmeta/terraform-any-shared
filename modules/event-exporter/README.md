@@ -4,10 +4,6 @@ Deploys event-exporter into Kubernetes through a compact Helm wrapper. Use this
 module when you want a shared installation pattern and an optional webhook
 endpoint without exposing every upstream chart setting.
 
-Use chart version `0.1.5` or later. Older versions send Kubernetes manifests to
-the webhook without masking, including passwords and tokens set directly in
-environment variables.
-
 <!-- BEGINNING OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
 ## Requirements
 

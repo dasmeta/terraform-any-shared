@@ -1,0 +1,11 @@
+{"event": "step_started", "step_id": "specify", "type": "command", "timestamp": "2026-12-25T11:28:24.319972+00:00"}
+{"event": "step_completed", "step_id": "specify", "status": "completed", "timestamp": "2026-12-25T11:30:21.579691+00:00"}
+{"event": "step_started", "step_id": "clarify", "type": "command", "timestamp": "2026-12-25T11:30:21.580679+00:00"}
+{"event": "step_completed", "step_id": "clarify", "status": "completed", "timestamp": "2026-12-25T11:31:24.394982+00:00"}
+{"event": "step_started", "step_id": "plan", "type": "command", "timestamp": "2026-12-25T11:31:24.396891+00:00"}
+{"event": "step_completed", "step_id": "plan", "status": "completed", "timestamp": "2026-12-25T11:37:18.882204+00:00"}
+{"event": "step_started", "step_id": "tasks", "type": "command", "timestamp": "2026-12-25T11:37:18.882915+00:00"}
+{"event": "step_completed", "step_id": "tasks", "status": "completed", "timestamp": "2026-12-25T11:37:52.278193+00:00"}
+{"event": "step_started", "step_id": "implement", "type": "command", "timestamp": "2026-12-25T11:37:52.279938+00:00"}
+{"event": "step_completed", "step_id": "implement", "status": "completed", "timestamp": "2026-12-25T11:38:21.939936+00:00"}
+{"event": "workflow_finished", "status": "completed", "timestamp": "2026-12-25T11:38:21.941401+00:00"}
